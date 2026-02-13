@@ -28,6 +28,7 @@ namespace banjo {
 
         namespace graphics {
             inline const std::string cutscene_aspect_ratio_mode = "cutscene_aspect_ratio_mode";
+            inline const std::string hud_stretch_mode = "hud_stretch_mode";
         }
     }
 
@@ -85,6 +86,19 @@ namespace banjo {
     };
 
     CutsceneAspectRatioMode get_cutscene_aspect_ratio_mode();
+
+    enum class HudStretchMode {
+        Normal,
+        Stretch16x9,
+        OptionCount
+    };
+
+    NLOHMANN_JSON_SERIALIZE_ENUM(banjo::HudStretchMode, {
+        {banjo::HudStretchMode::Normal, "Normal"},
+        {banjo::HudStretchMode::Stretch16x9, "Stretch16x9"}
+    });
+
+    HudStretchMode get_hud_stretch_mode();
 
     void open_quit_game_prompt();
 };

@@ -171,6 +171,17 @@ static void add_graphics_options(recomp::config::Config &config) {
         "Sets the aspect ratio limit for cutscenes. Cutscenes have been adjusted to work in <recomp-color primary>16:9</recomp-color>, which is the default option. Wider aspect ratios may show details that weren't meant to be on-screen.",
         cutscene_aspect_ratio_mode_options,
         banjo::CutsceneAspectRatioMode::Clamp16x9
+    );
+    static EnumOptionVector hud_stretch_mode_options = {
+        {banjo::HudStretchMode::Normal, "Normal", "Normal"},
+        {banjo::HudStretchMode::Stretch16x9, "Stretch16x9", "Stretch to 16:9"},
+    };
+    config.add_enum_option(
+        banjo::configkeys::graphics::hud_stretch_mode,
+        "HUD Stretch Mode",
+        "Stretches the original 4:3 HUD to 16:9 aspect ratio so text boxes span the full width of the screen. <recomp-color primary>Normal</recomp-color> is the default.",
+        hud_stretch_mode_options,
+        banjo::HudStretchMode::Normal
     );    
 }
 
@@ -240,6 +251,10 @@ static void set_control_descriptions() {
 
 banjo::CutsceneAspectRatioMode banjo::get_cutscene_aspect_ratio_mode() {
     return get_graphics_config_enum_value<banjo::CutsceneAspectRatioMode>(banjo::configkeys::graphics::cutscene_aspect_ratio_mode);
+}
+
+banjo::HudStretchMode banjo::get_hud_stretch_mode() {
+    return get_graphics_config_enum_value<banjo::HudStretchMode>(banjo::configkeys::graphics::hud_stretch_mode);
 }
 
 void banjo::init_config() {

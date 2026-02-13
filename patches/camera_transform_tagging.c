@@ -2,6 +2,14 @@
 #include "transform_ids.h"
 #include "core1/core1.h"
 #include "core2/nc/camera.h"
+#include "graphics.h"
+
+enum HudStretchMode {
+    HUD_STRETCH_NORMAL = 0,
+    HUD_STRETCH_16X9 = 1
+};
+
+DECLARE_FUNC(s32, recomp_get_hud_stretch_mode);
 
 s32 cur_perspective_projection_transform_id = 0;
 s32 backup_perspective_projection_transform_id = 0;
@@ -114,11 +122,16 @@ float identity_matrix[4][4] = {
 };
 
 // @recomp Patched to set up an identity view matrix to prevent bleeding the perspective projection's view matrix.
+// Also patched to apply HUD stretch when enabled.
 RECOMP_PATCH void viewport_setRenderViewportAndOrthoMatrix(Gfx **gfx, Mtx **mtx) {
     gSPViewport((*gfx)++, &sViewportStack[sViewportStackIndex]);
 
+    // @recomp Check if HUD stretch mode is enabled.
+    s32 stretch_mode = recomp_get_hud_stretch_mode();
+    f32 stretch_x = (stretch_mode == HUD_STRETCH_16X9) ? ((16.0f / 9.0f) / (4.0f / 3.0f)) : 1.0f;
+
     // @recomp Use a high precision version of the projection matrix instead of the fixed precision one. This fixes accuracy issues when rendering text using the orthographic projection.
-    guOrthoF(*mtx, -(2 * (f32)gFramebufferWidth), (2 * (f32)gFramebufferWidth), -(2 * (f32)gFramebufferHeight), (2 * (f32)gFramebufferHeight), 1.0f, 20.0f, 1.0f);
+    guOrthoF(*mtx, -(2 * (f32)gFramebufferWidth) / stretch_x, (2 * (f32)gFramebufferWidth) / stretch_x, -(2 * (f32)gFramebufferHeight), (2 * (f32)gFramebufferHeight), 1.0f, 20.0f, 1.0f);
     gEXMatrixFloat((*gfx)++, OS_K0_TO_PHYSICAL((*mtx)++), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
 
 #if 0

@@ -1,8 +1,16 @@
 #include "patches.h"
+#include "patch_helpers.h"
 #include "transform_ids.h"
 #include "core1/core1.h"
 #include "functions.h"
 #include "../src/core2/gc/zoombox.h"
+
+DECLARE_FUNC(s32, recomp_get_hud_stretch_mode);
+
+enum HudStretchMode {
+    HUD_STRETCH_NORMAL = 0,
+    HUD_STRETCH_16X9 = 1
+};
 
 extern u16 gScissorBoxLeft;
 extern u16 gScissorBoxRight;
@@ -10,6 +18,7 @@ extern u16 gScissorBoxTop;
 extern u16 gScissorBoxBottom;
 extern MtxF sViewportMatrix;
 extern f32 sViewportLookVector[3];
+extern f32 sViewportAspect;
 extern u32 D_803835E0;
 void func_802BBD2C(f32 *arg0, f32 *arg1);
 s32 func_80320708(void);
@@ -327,7 +336,9 @@ bool left_aligned_zoombox(GcZoombox *this) {
     return !this->unk1A4_15 && this->callback == &gcpausemenu_zoombox_callback;
 }
 
-// @recomp Patched to set the zoombox's model transform ID.
+DECLARE_FUNC(s32, recomp_get_hud_stretch_mode);
+
+// @recomp Patched to set the zoombox's model transform ID and apply horizontal stretch.
 RECOMP_PATCH void func_803163A8(GcZoombox *this, Gfx **gfx, Mtx **mtx) {
     f32 sp5C[3];
     f32 sp50[3];
@@ -343,12 +354,18 @@ RECOMP_PATCH void func_803163A8(GcZoombox *this, Gfx **gfx, Mtx **mtx) {
         gEXSetViewportAlign((*gfx)++, G_EX_ORIGIN_LEFT, 0, 0);
     }
 
+    // @recomp If HUD stretch is active, narrow the perspective aspect ratio to compensate,
+    // so the zoombox model stretches horizontally in sync with the rest of the HUD.
+    s32 stretch_mode = recomp_get_hud_stretch_mode();
+    f32 saved_aspect = sViewportAspect;
+    if (stretch_mode == HUD_STRETCH_16X9) {
+        sViewportAspect /= (16.0f / 9.0f) / (4.0f / 3.0f);
+    }
     viewport_setRenderViewportAndPerspectiveMatrix(gfx, mtx);
-
     sp34 = viewport_transformCoordinate(this->unk170, this->unk172, sp50, sp5C);
+    sViewportAspect = saved_aspect;
     if (this->unk1A4_24) {
         sp5C[1] += 180.0f;
-        sp5C[0] -= 2*sp5C[0];
     }
     sp38[0] = 0.0f; sp38[1] = 0.0f; sp38[2] = 0.0f;
     sp44[0] = 0.0f; sp44[1] = 0.0f; sp44[2] = 0.0f;
@@ -358,10 +375,10 @@ RECOMP_PATCH void func_803163A8(GcZoombox *this, Gfx **gfx, Mtx **mtx) {
         anctrl_drawSetup(this->anim_ctrl, sp50, 1);
     }
 
-    // @recomp Set the model transform ID. Skip interpolation when the camera does a cut.
+    // @recomp Set the model transform ID.
     u32 prev_transform_id = cur_drawn_model_transform_id;
     cur_drawn_model_transform_id = ZOOMBOX_TRANSFORM_ID_START + this->portrait_id;
-
+    
     modelRender_draw(gfx, mtx, sp50, sp5C, this->unk198 * sp34, sp38, this->model);
 
     // @recomp Reset the model transform ID.

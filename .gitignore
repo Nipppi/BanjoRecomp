@@ -14,6 +14,7 @@ RecompiledPatches/
 # Linux build output
 build/
 build-cmake/
+build-win/
 *.o
 
 # Flatpak build process
@@ -66,3 +67,11 @@ RSPRecomp
 
 # Controller mappings file
 gamecontrollerdb.txt
+
+#Misc Files
+HUD_STRETCH_IMPLEMENTATION.md
+BanjoRecompiled
+ZOOMBOX_STRETCH_ATTEMPTS.md
+ZOOMBOX_CURRENT_STATUS.md
+RSPRecomp
+N64Recomp
